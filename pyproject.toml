@@ -1,0 +1,20 @@
+[project]
+name = "rp"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.15"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "pgvector>=0.5.1",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy[asyncio]>=2.0",
+]
+
+[project.scripts]
+rp = "rp:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
