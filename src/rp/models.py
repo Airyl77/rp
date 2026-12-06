@@ -118,7 +118,7 @@ class Summary(Base):
     content: Mapped[str] = mapped_column(Text, server_default="")
     token_count: Mapped[int] = mapped_column(server_default=text("0"))
     token_count_model: Mapped[str | None] = mapped_column(Text)
-    embedding: Mapped[Any] = mapped_column(Vector(1536))  # nullable by default
+    embedding: Mapped[Any | None] = mapped_column(Vector(1536))  # nullable by default
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), server_onupdate=FetchedValue())
 

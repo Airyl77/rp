@@ -1,16 +1,23 @@
-# This is a sample Python script.
-
-# Press Shift+F10 to execute it or replace it with your code.
-# Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
-
-
-def print_hi(name):
-    # Use a breakpoint in the code line below to debug your script.
-    print(f'Hi, {name}')  # Press Ctrl+F8 to toggle the breakpoint.
+import asyncio
+from rp.db import SessionLocal, engine
+from rp.tree import create_session, append_message, add_sibling
+from rp.characters import create_character
 
 
-# Press the green button in the gutter to run the script.
-if __name__ == '__main__':
-    print_hi('PyCharm')
+async def main() -> None:
+    async with SessionLocal() as db, db.begin():
+        char = await create_character(
+            db, "Aria",
+            first_message="*looks up from the map* Oh, a traveller. Lost?",
+        )
+        session = await create_session(db, char.id)
+        await append_message(db, session, "user", "A bit. Where am I?")
+        reply = await append_message(db, session, "assistant", "The Crossroads Inn.")
+        await add_sibling(db, session, reply.id, "Somewhere you shouldn't be.")
+        print("session:", session.id, "leaf:", session.active_leaf_id)
 
-# See PyCharm help at https://www.jetbrains.com/help/pycharm/
+    await engine.dispose()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
