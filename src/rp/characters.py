@@ -1,5 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from rp.models import Character
+
 
 async def create_character(
     db: AsyncSession,
@@ -12,6 +14,7 @@ async def create_character(
     example_dialogue: str = "",
     settings: dict | None = None,
 ) -> Character:
+    """Create and flush a character with the supplied profile and generation settings."""
     character = Character(
         name=name,
         description=description,

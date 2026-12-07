@@ -1,19 +1,33 @@
 import uuid
 from datetime import datetime
+from typing import Any, ClassVar
 
 from pgvector.sqlalchemy import Vector
-from typing import Any
-from sqlalchemy import (Text, ForeignKey, func, Uuid, text, CheckConstraint,
-                        Integer, DateTime, Index, FetchedValue, ForeignKeyConstraint, UniqueConstraint,
-                        SmallInteger)
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    FetchedValue,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    SmallInteger,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+
 class Base(DeclarativeBase):
-    type_annotation_map = {
+    type_annotation_map: ClassVar[dict[Any, Any]] = {
         datetime: DateTime(timezone=True),
         dict: JSONB,
     }
+
 
 class Character(Base):
     __tablename__ = "characters"
@@ -29,7 +43,7 @@ class Character(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), server_onupdate=FetchedValue())
 
-    sessions: Mapped[list["Session"]] = relationship(back_populates="character", passive_deletes="all")
+    sessions: Mapped[list[Session]] = relationship(back_populates="character", passive_deletes="all")
 
 
 class Session(Base):
@@ -48,7 +62,7 @@ class Session(Base):
         server_default=func.now(), server_onupdate=FetchedValue()
     )
 
-    character: Mapped["Character"] = relationship(back_populates="sessions")
+    character: Mapped[Character] = relationship(back_populates="sessions")
 
     __table_args__ = (
         ForeignKeyConstraint(
