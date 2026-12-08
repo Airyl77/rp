@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rp.models import Character, Message, Session
+from rp.models import Character, Message, Session, Summary
 from rp.tokens import TokenCounter
 
 ACTIVE_PATH_SQL = text("""WITH RECURSIVE path AS (SELECT id, parent_id, 1 AS n
@@ -35,6 +35,20 @@ NEWEST_IN_SUBTREE_SQL = text("""WITH RECURSIVE subtree AS (SELECT id
                          FROM subtree
                          ORDER BY id DESC
                          LIMIT 1""")
+
+COLLECT_SUMMARY_SQL = text("""WITH RECURSIVE subtree AS (SELECT id, content
+                                                    FROM summaries
+                                                    WHERE end_message_id = :boundary_id
+                                                      AND level = 1
+                                                      AND status = 'done'
+                                                    UNION ALL
+                                                    SELECT s.id, s.content
+                                                    FROM summaries s
+                                                             JOIN subtree s ON s.id = s.parent_summary_id)
+                         SELECT summaries.*
+                          FROM summaries
+                                   JOIN subtree ON summaries.id = subtree.id
+                          ORDER BY summaries.id""")
 
 
 async def get_active_path(db: AsyncSession, session: Session, *, max_messages: int = 60) -> list[Message]:
@@ -144,3 +158,11 @@ async def switch_branch(db:AsyncSession, session:Session, message_id:uuid.UUID) 
         raise ValueError(f"Message {message_id} not found in session {session.id}")
     session.active_leaf_id = leaf_id
     return leaf_id
+
+
+async def get_summary_chain(db:AsyncSession, boundary_id:uuid.UUID | None) -> list[Summary]:
+    """Return a list of all finished summaries in the active branch."""
+    if boundary_id is None:
+        return []
+
+
