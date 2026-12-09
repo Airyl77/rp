@@ -54,6 +54,7 @@ class Session(Base):
         Uuid, ForeignKey("characters.id", ondelete="RESTRICT")
     )
     title: Mapped[str] = mapped_column(Text, server_default="New Chat")
+    user_name: Mapped[str] = mapped_column(Text, server_default="User")
     user_persona: Mapped[str] = mapped_column(Text, server_default="")
     settings: Mapped[dict] = mapped_column(server_default=text("'{}'::jsonb"))
     active_leaf_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
