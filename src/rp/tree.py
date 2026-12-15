@@ -62,6 +62,7 @@ async def create_session(
     db: AsyncSession,
     character_id: uuid.UUID,
     *,
+    user_name: str = "User",
     user_persona: str = "",
     counter: TokenCounter,
 ) -> Session:
@@ -71,7 +72,10 @@ async def create_session(
     if character is None:
         raise ValueError(f"Character {character_id} not found")
 
-    session = Session(character_id=character_id, user_persona=user_persona)
+    session = Session(
+        character_id=character_id, user_persona=user_persona,
+        user_name=user_name,
+    )
     db.add(session)
     await db.flush()  # INSERT ... RETURNING id → session.id is now set
 
