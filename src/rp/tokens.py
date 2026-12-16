@@ -5,12 +5,14 @@ from tokenizers import Tokenizer
 
 class TokenCounter(Protocol):
     name: str                                    # stored in token_count_model
+    prompt_overhead: int
     async def count(self, text: str) -> int: ...
 
 
 class EstimateCounter:
     """Rough fallback: no network, no tokenizer. For tests and offline use."""
     name = "estimate"
+    prompt_overhead = 250
 
     def __init__(self, latin_ratio: float = 4.5, cyrillic_ratio: float = 2.5):
         self.latin_ratio = latin_ratio
@@ -19,18 +21,20 @@ class EstimateCounter:
     async def count(self, text: str) -> int:
         cyrillic = sum(1 for ch in text if "\u0400" <= ch <= "\u04ff")
         other = len(text) - cyrillic
-        return max(1, round(cyrillic / self.cyrillic_ratio + other / self.latin_ratio))
+        return max(1, (round(cyrillic / self.cyrillic_ratio + other / self.latin_ratio) + self.prompt_overhead))
 
 
 class XaiCounter:
     name = "xAI Grok"
+    prompt_overhead = 250
+
     def __init__(self, api_key: str, model: str):
         self.name = f"xai:{model}"
         self._model = model
         self._client = httpx.AsyncClient(
             base_url="https://api.x.ai/v1",
             headers={"Authorization": f"Bearer {api_key}"},
-            timeout=10.0,
+            timeout=30.0,
         )
 
     async def count(self, text: str) -> int:
@@ -38,7 +42,7 @@ class XaiCounter:
             "/tokenize-text", json={"model": self._model, "text": text}
         )
         response.raise_for_status()
-        return len(response.json()["token_ids"])
+        return len(response.json()["token_ids"]) + self.prompt_overhead
 
     async def close(self) -> None:
         await self._client.aclose()
