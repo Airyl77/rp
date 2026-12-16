@@ -5,6 +5,7 @@ from rp.models import Session, Character, Message, Summary
 from rp.summaries import get_summary_chain
 from rp.tree import get_active_path
 from rp.config import settings
+from rp.render import render
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -15,13 +16,6 @@ class ContextResult:
     messages: list[dict]  # [{"role": "system", "content": ...}, ...]: OpenAI-compatible
     prompt_tokens: int  # our estimate, to compare with the API's usage.prompt_tokens
     needs_summary: bool  # True → the caller queues a summary job (step 7)
-
-
-def render(text: str, character: Character, session: Session) -> str:
-    return text.replace("{{char}}", character.name).replace(
-        "{{user}}",
-        session.user_name,
-    )
 
 
 async def build_context(

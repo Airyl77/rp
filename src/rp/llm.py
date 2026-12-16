@@ -12,6 +12,7 @@ class Reply:
     prompt_tokens: int | None      # from usage, to compare with ctx.prompt_tokens
     completion_tokens: int | None
     reasoning_tokens: int | None
+    cached_tokens: int | None
 
 
 logger = logging.getLogger(__name__)
@@ -40,15 +41,18 @@ class LLMClient:
         response = await self._client.chat.completions.create(
             model=self.model, messages=messages, **kwargs
         )
-        print(response.model_dump())
+        # print(response.model_dump())
 
         choice = response.choices[0]
         message = choice.message
         details = response.usage.completion_tokens_details if response.usage else None
         reasoning_tokens = getattr(details, "reasoning_tokens", None)
+        details = response.usage.prompt_tokens_details if response.usage else None
+        cached_tokens = getattr(details, "cached_tokens", None)
 
         if choice.finish_reason == "length":
             logger.warning("Reply cut off by max_tokens (%s)", max_tokens)
+
 
         return Reply(
             content=message.content or "",
@@ -59,6 +63,7 @@ class LLMClient:
             prompt_tokens=response.usage.prompt_tokens if response.usage else None,
             completion_tokens=response.usage.completion_tokens if response.usage else None,
             reasoning_tokens=reasoning_tokens,
+            cached_tokens=cached_tokens,
         )
 
     async def close(self) -> None:

@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from rp.models import Character, Message, Session, Summary
 from rp.tokens import TokenCounter
+from rp.render import render
 
 
 ACTIVE_PATH_SQL = text(
@@ -85,9 +86,10 @@ async def create_session(
             session_id=session.id,
             parent_id=None,
             role="assistant",
-            content=character.first_message,
+            content=render(character.first_message,character, session) ,
             depth=0,
             token_count=tokens,
+            token_count_model=counter.name
         )
         db.add(root)
         await db.flush()  # root.id is now set
@@ -118,6 +120,8 @@ async def append_message(
         content=content,
         depth=depth,
         model_name=model_name,
+        token_count=token_count,
+        token_count_model=token_count_model,
     )
     db.add(message)
     await db.flush()
@@ -140,6 +144,9 @@ async def add_sibling(
         role=original.role,
         content=content,
         depth=original.depth,
+        model_name=model_name,
+        token_count=token_count,
+        token_count_model=token_count_model,
     )
     db.add(sibling)
     await db.flush()
