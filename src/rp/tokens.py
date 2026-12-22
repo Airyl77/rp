@@ -2,6 +2,8 @@ from typing import Protocol
 import httpx
 from tokenizers import Tokenizer
 
+from rp.config import settings
+
 
 class TokenCounter(Protocol):
     name: str                                    # stored in token_count_model
@@ -12,7 +14,7 @@ class TokenCounter(Protocol):
 class EstimateCounter:
     """Rough fallback: no network, no tokenizer. For tests and offline use."""
     name = "estimate"
-    prompt_overhead = 250
+    prompt_overhead = 0
 
     def __init__(self, latin_ratio: float = 4.5, cyrillic_ratio: float = 2.5):
         self.latin_ratio = latin_ratio
@@ -26,7 +28,7 @@ class EstimateCounter:
 
 class XaiCounter:
     name = "xAI Grok"
-    prompt_overhead = 250
+    prompt_overhead = 0
 
     def __init__(self, api_key: str, model: str):
         self.name = f"xai:{model}"

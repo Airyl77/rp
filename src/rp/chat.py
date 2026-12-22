@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rp.config import settings
 from rp.context import build_context
 from rp.models import Session, Message
 from rp.tokens import TokenCounter
@@ -16,14 +17,20 @@ async def handle_user_turn(
 
     # 2. Build the prompt
     ctx = await build_context(db, session, counter)
+    # real = sum([await counter.count(m["content"]) for m in ctx.messages])
+    # print(f"estimate={ctx.prompt_tokens} recount={real} messages={len(ctx.messages)}")
+    # for m in ctx.messages:
+    #     print(m["role"], len(m["content"]), repr(m["content"][:60]))
 
     # 3. Call the model (streaming comes later)
-    reply = await llm.complete(ctx.messages)
+    reply = await llm.complete(ctx.messages, prompt_cache_key=str(session.id))
 
     # 4. Count and store the reply
     n = await counter.count(reply.content)
-    # Debug counters
-    print(f"estimate={n}  actual={reply.prompt_tokens}  cached={reply.cached_tokens}  reasoning={reply.reasoning_tokens}")
+    # Debug counters - remove later
+    if settings.debug:
+        print(f"estimate={n} actual={reply.prompt_tokens} cached={reply.cached_tokens}"
+              f" reasoning={reply.reasoning_tokens} completion={reply.completion_tokens}")
 
     msg = await append_message(db, session, "assistant", reply.content,
                                model_name=reply.model,

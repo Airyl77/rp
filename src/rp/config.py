@@ -12,9 +12,10 @@ class Settings(BaseSettings):
     safety_margin: float = 0.08  # template overhead + estimate drift
     window_max: int = 40  # summarize once this many raw messages pile up
     chunk_size: int = 20  # how many of the oldest raw messages one summary covers
-    llm_base_url: str = "https://api.x.ai/v1"
+    llm_base_url: str = "https://api.x.ai/v1" # "https://api.anonrouter.ai/v1"
     llm_api_key: str = ""
     llm_model: str = ""  # set the exact model ID in .env
-    prompt_overhead: int = 250
+    debug: bool = False
+    prompt_overhead: int = 0
 
 settings = Settings()
