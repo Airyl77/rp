@@ -62,7 +62,10 @@ async def build_context(
         system_text += "\n\n## Story so far\n" + "\n\n".join(s.content for s in chain)
 
     # 4. Budget: drop the oldest raw messages, always keep the newest
-    budget = (settings.context_limit - settings.reply_reserve) * (1 - settings.safety_margin)
+    #    prompt_overhead is per request, so it lowers the budget once; it is never part of
+    #    the stored token_count of a message or of prompt_tokens.
+    available = settings.context_limit - settings.reply_reserve - settings.prompt_overhead
+    budget = available * (1 - settings.safety_margin)
     system_tokens = await counter.count(system_text)
     used = system_tokens + sum(m.token_count for m in path)
 

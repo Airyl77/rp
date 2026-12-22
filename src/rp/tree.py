@@ -106,7 +106,9 @@ async def append_message(
     *,
     model_name: str | None = None,
     token_count: int = 0,
-    token_count_model: str | None = None, ) -> Message:
+    token_count_model: str | None = None,
+    meta: dict | None = None,
+) -> Message:
     """Append a message to the active branch and make it the session's active leaf."""
     depth = 0
     if session.active_leaf_id is not None:
@@ -122,6 +124,7 @@ async def append_message(
         model_name=model_name,
         token_count=token_count,
         token_count_model=token_count_model,
+        meta=meta or {},
     )
     db.add(message)
     await db.flush()
