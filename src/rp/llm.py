@@ -1,5 +1,7 @@
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
+
 from openai import AsyncOpenAI
 
 
@@ -13,9 +15,23 @@ class Reply:
     completion_tokens: int | None
     reasoning_tokens: int | None
     cached_tokens: int | None
+    cost: float | None = None      # USD; None if the provider doesn't report it
+    response_id: str | None = None
+    # Responses API output items as plain dicts. Chat Completions has none, so it stays empty.
+    reasoning_items: list[dict] = field(default_factory=list)
 
 
 logger = logging.getLogger(__name__)
+
+XAI_TICKS_PER_USD = 10_000_000_000
+
+
+def _cost_usd(usage: Any) -> float | None:
+    """Read the request's cost, which only some providers add to usage."""
+    ticks = getattr(usage, "cost_in_usd_ticks", None)      # xAI
+    if ticks is not None:
+        return ticks / XAI_TICKS_PER_USD
+    return getattr(usage, "cost", None)                    # some routers, already in USD
 
 
 class LLMClient:
@@ -45,9 +61,10 @@ class LLMClient:
 
         choice = response.choices[0]
         message = choice.message
-        details = response.usage.completion_tokens_details if response.usage else None
+        usage = response.usage
+        details = getattr(usage, "completion_tokens_details", None)
         reasoning_tokens = getattr(details, "reasoning_tokens", None)
-        details = response.usage.prompt_tokens_details if response.usage else None
+        details = getattr(usage, "prompt_tokens_details", None)
         cached_tokens = getattr(details, "cached_tokens", None)
 
         if choice.finish_reason == "length":
@@ -60,10 +77,12 @@ class LLMClient:
                       or getattr(message, "reasoning", None),
             model=response.model,
             finish_reason=choice.finish_reason,
-            prompt_tokens=response.usage.prompt_tokens if response.usage else None,
-            completion_tokens=response.usage.completion_tokens if response.usage else None,
+            prompt_tokens=getattr(usage, "prompt_tokens", None),
+            completion_tokens=getattr(usage, "completion_tokens", None),
             reasoning_tokens=reasoning_tokens,
             cached_tokens=cached_tokens,
+            cost=_cost_usd(usage),
+            response_id=getattr(response, "id", None),
         )
 
     async def close(self) -> None:
