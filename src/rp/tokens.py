@@ -2,19 +2,15 @@ from typing import Protocol
 import httpx
 from tokenizers import Tokenizer
 
-from rp.config import settings
-
 
 class TokenCounter(Protocol):
     name: str                                    # stored in token_count_model
-    prompt_overhead: int
     async def count(self, text: str) -> int: ...
 
 
 class EstimateCounter:
     """Rough fallback: no network, no tokenizer. For tests and offline use."""
     name = "estimate"
-    prompt_overhead = 0
 
     def __init__(self, latin_ratio: float = 4.5, cyrillic_ratio: float = 2.5):
         self.latin_ratio = latin_ratio
@@ -23,12 +19,11 @@ class EstimateCounter:
     async def count(self, text: str) -> int:
         cyrillic = sum(1 for ch in text if "\u0400" <= ch <= "\u04ff")
         other = len(text) - cyrillic
-        return max(1, (round(cyrillic / self.cyrillic_ratio + other / self.latin_ratio) + self.prompt_overhead))
+        return max(1, (round(cyrillic / self.cyrillic_ratio + other / self.latin_ratio)))
 
 
 class XaiCounter:
     name = "xAI Grok"
-    prompt_overhead = 0
 
     def __init__(self, api_key: str, model: str):
         self.name = f"xai:{model}"
@@ -44,7 +39,7 @@ class XaiCounter:
             "/tokenize-text", json={"model": self._model, "text": text}
         )
         response.raise_for_status()
-        return len(response.json()["token_ids"]) + self.prompt_overhead
+        return len(response.json()["token_ids"])
 
     async def close(self) -> None:
         await self._client.aclose()
